@@ -9,7 +9,7 @@ A daily capture of posted Portuguese fuel prices from the [public DGEG export](h
 | --- | --- |
 | [Browse releases](https://github.com/Teleyyy/dgeg-fuel-pipeline/releases) | Daily ZIP files with `prices.parquet` and a JSON manifest |
 | [Check the capture schedule](https://github.com/Teleyyy/dgeg-fuel-pipeline/actions/workflows/daily.yml) | Run summaries, observed dates, station and fuel counts |
-| [Go to the historical archive](https://github.com/Teleyyy/dgeg-fuel-download) | Original public scrape, snapshots, daily files and historical code |
+| [Go to the historical archive](https://github.com/Teleyyy/dgeg-fuel-data-archive) | Original public scrape, snapshots, daily files and historical code |
 
 
 **First verified live snapshot: [2026-12-04](https://github.com/Teleyyy/dgeg-fuel-pipeline/releases/download/snapshots-2026-12/dgeg-2026-12-04.zip).** 9,973 station–fuel rows across 3,095 station keys. The [capture run](https://github.com/Teleyyy/dgeg-fuel-pipeline/actions/runs/47404693162) and the [same-day verification rerun](https://github.com/Teleyyy/dgeg-fuel-pipeline/actions/runs/47405062966) completed successfully.
@@ -30,7 +30,7 @@ Download the wanted daily files from [Releases](https://github.com/Teleyyy/dgeg-
     python assemble_panel.py --snapshots downloads --output out/panel.parquet
     python model_ready.py --input out/panel.parquet --output out/model_ready.parquet
 
-To include the previously published history, download [the archived panel through 3 December 2026](https://github.com/Teleyyy/dgeg-fuel-download/blob/1394d46da4cb85c9ce0334c37d5a1e0bf8670098/panel/main_data.parquet) and add `--baseline path/to/main_data.parquet` to the first command. The assembler rejects overlapping dates so a panel has one capture per day. Daily price changes require two prices on adjacent dates.
+To include the previously published history, download [the archived panel through 3 December 2026](https://github.com/Teleyyy/dgeg-fuel-data-archive/blob/1394d46da4cb85c9ce0334c37d5a1e0bf8670098/panel/main_data.parquet) and add `--baseline path/to/main_data.parquet` to the first command. The assembler rejects overlapping dates so a panel has one capture per day. Daily price changes require two prices on adjacent dates.
 
 ## Coverage and provenance
 
