@@ -11,6 +11,9 @@ A daily capture of posted Portuguese fuel prices from the [public DGEG export](h
 | [Check the capture schedule](https://github.com/Teleyyy/dgeg-fuel-pipeline/actions/workflows/daily.yml) | Run summaries, observed dates, station and fuel counts |
 | [Go to the historical archive](https://github.com/Teleyyy/dgeg-fuel-download) | Original public scrape, snapshots, daily files and historical code |
 
+
+**First verified live snapshot: [2026-12-04](https://github.com/Teleyyy/dgeg-fuel-pipeline/releases/download/snapshots-2026-12/dgeg-2026-12-04.zip).** 9,973 station–fuel rows across 3,095 station keys. The [capture run](https://github.com/Teleyyy/dgeg-fuel-pipeline/actions/runs/47404693162) and the [same-day verification rerun](https://github.com/Teleyyy/dgeg-fuel-pipeline/actions/runs/47405062966) completed successfully.
+
 ## Run the example offline
 
     python -m pip install -r requirements.txt
@@ -37,4 +40,4 @@ To include the previously published history, download [the archived panel throug
 - Each manifest records the capture time, source page, source CSV checksum, row counts, fuel coverage and Parquet SHA-256. The raw export is used for processing. The daily release carries the normalized table.
 - This public scrape is separate from the historical data supplied directly for the research project. Cite the DGEG portal as the source of the posted prices and the relevant capture date when using a snapshot.
 
-The original repository remains the historical archive. The launch uses a manual release run first, followed by a scheduled collection after verification.
+The original repository remains the historical archive. Scheduled collection runs daily at 12:10 UTC. GitHub may delay or drop a scheduled run. Check the Actions status and capture date if a daily file is missing. Run the workflow manually to collect the current day.

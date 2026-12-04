@@ -1,6 +1,8 @@
 name: Collect and verify DGEG snapshot
 
 on:
+  schedule:
+    - cron: "10 12 * * *"
   workflow_dispatch:
 
 permissions:
