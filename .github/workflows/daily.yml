@@ -1,0 +1,93 @@
+name: Collect and verify DGEG snapshot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dgeg-release-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Check existing asset
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          day=$(TZ=Europe/Lisbon date +%F)
+          tag="snapshots-${day:0:7}"
+          asset="dgeg-${day}.zip"
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/asset_names"; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            if grep -Fxq "$asset" "$RUNNER_TEMP/asset_names"; then
+              echo "already_exists=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - name: Download public export and build one verified snapshot
+        if: steps.state.outputs.already_exists != 'true'
+        env:
+          ASSET: ${{ steps.state.outputs.asset }}
+        run: |
+          set -euo pipefail
+          python -m playwright install --with-deps chromium
+          python pipeline.py collect --output "out/$ASSET"
+      - name: Publish the snapshot
+        if: steps.state.outputs.already_exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.state.outputs.tag }}
+          DAY: ${{ steps.state.outputs.day }}
+          ASSET: ${{ steps.state.outputs.asset }}
+          RELEASE_EXISTS: ${{ steps.state.outputs.release }}
+        run: |
+          set -euo pipefail
+          if [[ "$RELEASE_EXISTS" == "true" ]]; then
+            gh release upload "$TAG" "out/$ASSET"
+          else
+            gh release create "$TAG" "out/$ASSET" --target "$GITHUB_SHA" \
+              --title "DGEG snapshots: ${DAY:0:7}" \
+              --notes "One archive per observed day, captured from the public DGEG portal. Each archive contains Parquet prices and a SHA-256 manifest."
+          fi
+      - name: Download the published asset and verify it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.state.outputs.tag }}
+          ASSET: ${{ steps.state.outputs.asset }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --pattern "$ASSET" --dir downloads
+          if [[ -f "out/$ASSET" ]]; then cmp "out/$ASSET" "downloads/$ASSET"; fi
+          python pipeline.py verify "downloads/$ASSET" --live > verified.json
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          from pathlib import Path
+
+          data = json.loads(Path("verified.json").read_text(encoding="utf-8"))
+          url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/tag/{os.environ['TAG']}"
+          print(f"## Verified DGEG snapshot: {data['snapshot_date']}")
+          print(f"[Release asset]({url})")
+          print(f"**{data['rows']:,}** station–fuel rows across **{data['stations']:,}** station keys.")
+          print()
+          print("| Fuel | Rows |")
+          print("| --- | ---: |")
+          for fuel, count in sorted(data["rows_by_fuel"].items()):
+              print(f"| {fuel} | {count:,} |")
+          PY
